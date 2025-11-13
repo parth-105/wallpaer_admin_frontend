@@ -3,7 +3,7 @@ import { FormEvent, useRef, useState } from 'react';
 interface UploadDialogProps {
   open: boolean;
   onClose: () => void;
-  onUpload: (formData: FormData) => Promise<void>;
+  onUpload: (formData: FormData, onProgress?: (progress: number) => void) => Promise<void>;
 }
 
 export function UploadDialog({ open, onClose, onUpload }: UploadDialogProps) {
@@ -15,7 +15,9 @@ export function UploadDialog({ open, onClose, onUpload }: UploadDialogProps) {
   const [tags, setTags] = useState('');
   const [categories, setCategories] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   if (!open) {
@@ -31,6 +33,8 @@ export function UploadDialog({ open, onClose, onUpload }: UploadDialogProps) {
     setCategories('');
     setType('static');
     setError(null);
+    setUploadProgress(null);
+    setSelectedFile(null);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
@@ -58,12 +62,16 @@ export function UploadDialog({ open, onClose, onUpload }: UploadDialogProps) {
 
     setIsSubmitting(true);
     setError(null);
+    setUploadProgress(0);
 
     try {
-      await onUpload(formData);
+      await onUpload(formData, (progress) => {
+        setUploadProgress(progress);
+      });
       handleClose();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Upload failed');
+      setUploadProgress(null);
     } finally {
       setIsSubmitting(false);
     }
@@ -100,6 +108,7 @@ export function UploadDialog({ open, onClose, onUpload }: UploadDialogProps) {
                   value={type}
                   onChange={(event) => {
                     setType(event.target.value as 'static' | 'live');
+                    setSelectedFile(null);
                     if (fileInputRef.current) {
                       fileInputRef.current.value = '';
                     }
@@ -131,8 +140,48 @@ export function UploadDialog({ open, onClose, onUpload }: UploadDialogProps) {
             </label>
             <label className="form-field">
               <span>Media File *</span>
-              <input ref={fileInputRef} type="file" accept={type === 'static' ? 'image/*' : 'video/*'} required />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={type === 'static' ? 'image/*' : 'video/*'}
+                onChange={(e) => setSelectedFile(e.target.files?.[0] || null)}
+                required
+              />
+              {selectedFile && (
+                <small style={{ display: 'block', marginTop: '4px', color: '#666' }}>
+                  File size: {(selectedFile.size / (1024 * 1024)).toFixed(2)} MB
+                  {selectedFile.size >= 4 * 1024 * 1024 && (
+                    <span style={{ color: '#0066cc', marginLeft: '8px' }}>(Will upload directly to Cloudinary)</span>
+                  )}
+                </small>
+              )}
             </label>
+            {uploadProgress !== null && uploadProgress < 100 && (
+              <div style={{ marginTop: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '4px' }}>
+                  <span style={{ fontSize: '14px' }}>Upload progress</span>
+                  <span style={{ fontSize: '14px', fontWeight: '500' }}>{Math.round(uploadProgress)}%</span>
+                </div>
+                <div
+                  style={{
+                    width: '100%',
+                    height: '8px',
+                    backgroundColor: '#e0e0e0',
+                    borderRadius: '4px',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    style={{
+                      width: `${uploadProgress}%`,
+                      height: '100%',
+                      backgroundColor: '#0066cc',
+                      transition: 'width 0.3s ease',
+                    }}
+                  />
+                </div>
+              </div>
+            )}
             {error && <p className="form-error">{error}</p>}
           </form>
         </div>

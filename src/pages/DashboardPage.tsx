@@ -27,7 +27,8 @@ export function DashboardPage() {
   });
 
   const uploadMutation = useMutation({
-    mutationFn: uploadWallpaper,
+    mutationFn: ({ formData, onProgress }: { formData: FormData; onProgress?: (progress: number) => void }) =>
+      uploadWallpaper(formData, onProgress),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['wallpapers'] });
     },
@@ -123,7 +124,9 @@ export function DashboardPage() {
       <UploadDialog
         open={isUploadOpen}
         onClose={() => setUploadOpen(false)}
-        onUpload={(formData) => uploadMutation.mutateAsync(formData).then(() => undefined)}
+        onUpload={(formData, onProgress) =>
+          uploadMutation.mutateAsync({ formData, onProgress }).then(() => undefined)
+        }
       />
     </div>
   );

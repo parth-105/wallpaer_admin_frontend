@@ -44,3 +44,26 @@ export interface ApiResponse<T> {
   data?: T;
   useFallback?: boolean;
 }
+
+export interface SystemStats {
+  cacheStats: {
+    keys: number;
+    hits: number;
+    misses: number;
+  };
+  storage: {
+    r2Configured: boolean;
+    provider: string;
+  };
+  counts: {
+    total: number;
+    static: number;
+    live: number;
+    bySource: {
+      pexels: number;
+      pixabay: number;
+      wallhaven: number;
+    };
+  };
+}
+

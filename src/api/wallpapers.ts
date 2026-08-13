@@ -1,5 +1,5 @@
 import apiClient from './client';
-import { ApiResponse, PaginatedResponse, Wallpaper } from './types';
+import { ApiResponse, PaginatedResponse, Wallpaper, SystemStats } from './types';
 
 interface ListParams {
   page?: number;
@@ -361,3 +361,26 @@ export async function clearWallpaperRank(id: string) {
 export async function deleteWallpaper(id: string) {
   await apiClient.delete(`/admin/wallpapers/${id}`);
 }
+
+export async function triggerAutoImport(config?: {
+  pexelsPhotos?: number;
+  pexelsVideos?: number;
+  pixabayPhotos?: number;
+  pixabayVideos?: number;
+  wallhavenPhotos?: number;
+}) {
+  const { data } = await apiClient.post<ApiResponse<{ message: string }>>('/admin/auto-import', config ?? {});
+  if (!data.success) {
+    throw new Error(data.message ?? 'Auto-import failed');
+  }
+  return data.data;
+}
+
+export async function fetchSystemStats() {
+  const { data } = await apiClient.get<ApiResponse<SystemStats>>('/admin/stats');
+  if (!data.success || !data.data) {
+    throw new Error(data.message ?? 'Failed to fetch system stats');
+  }
+  return data.data;
+}
+
